@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TPWD — Websites for people</title>
+<meta name="description" content="TPWD makes websites for people, with 3D visuals that have real depth.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314100d'/%3E%3Cpath d='M14 16h36v10H37v24H27V26H14z' fill='%23ff7a2f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Unbounded:wght@500;600;800&display=swap">
+
+<style>
+  /* ---------- Colours and fonts ---------- */
+  :root {
+    color-scheme: dark;
+    --background: oklch(0.14 0.008 55);
+    --foreground: oklch(0.96 0.012 80);
+    --card: oklch(0.19 0.012 55);
+    --secondary: oklch(0.25 0.015 55);
+    --muted: oklch(0.73 0.02 70);
+    --primary: oklch(0.73 0.185 47);
+    --on-primary: oklch(0.16 0.02 50);
+    --ice: oklch(0.82 0.09 225);
+    --border: oklch(1 0 0 / 12%);
+    --input: oklch(1 0 0 / 20%);
+    --display: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+    --body: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* ---------- Basics ---------- */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--body);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: 2.25rem; font-weight: 800; }
+  h2 { font-size: 1.9rem; font-weight: 800; }
+  h3 { font-size: 1.25rem; font-weight: 600; }
+  a { color: inherit; text-decoration: none; }
+  ul { list-style: none; }
+  .wrap { width: 100%; max-width: 80rem; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+  .section { padding-top: 5rem; padding-bottom: 5rem; }
+  .muted { color: var(--muted); }
+  .accent { color: var(--primary); }
+  .glow {
+    background:
+      radial-gradient(60% 50% at 70% 30%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%),
+      radial-gradient(50% 45% at 20% 60%, color-mix(in oklab, var(--ice) 11%, transparent), transparent 70%);
+  }
+
+  /* ---------- Top bar ---------- */
+  header {
+    position: fixed; inset: 0 0 auto 0; z-index: 50;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in oklab, var(--background) 70%, transparent);
+    backdrop-filter: blur(24px);
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 4.5rem; }
+  .logo { font-family: var(--display); font-weight: 800; font-size: 1.25rem; }
+  .menu-button {
+    background: none; border: 0; color: inherit; cursor: pointer;
+    font: 500 0.95rem var(--body); padding: 0.5rem 0.75rem;
+  }
+  #menu { display: none; padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); background: var(--background); }
+  #menu.open { display: block; }
+  #menu a { display: block; padding: 0.75rem; border-radius: 0.5rem; color: var(--muted); font-weight: 500; }
+  #menu a[aria-current="page"] { background: var(--secondary); color: var(--foreground); }
+
+  /* ---------- Buttons ---------- */
+  .button {
+    display: inline-block; cursor: pointer;
+    border: 1px solid transparent; border-radius: 999px;
+    padding: 0.7rem 1.6rem; font: 600 0.95rem var(--body);
+  }
+  .button-main { background: var(--primary); color: var(--on-primary); }
+  .button-line { border-color: var(--input); }
+  .button-soft { background: var(--secondary); color: var(--foreground); }
+
+  /* ---------- 3D areas ---------- */
+  .stage { pointer-events: none; }
+  .stage canvas { display: block; }
+
+  /* ---------- Home ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    height: 100vh; height: 100svh; min-height: 40rem; max-height: 72rem;
+  }
+  .hero .stage { position: absolute; inset: 0; }
+  .hero-fade {
+    position: absolute; inset: auto 0 0 0; height: 50%; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--background));
+  }
+  .hero-text { position: relative; display: grid; gap: 1.5rem; padding-bottom: 2.5rem; }
+  .hero-text h1 { font-size: 1.9rem; }
+  .hero-text p { max-width: 28rem; font-size: 1.125rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+
+  .rows { margin-top: 2.5rem; border-top: 1px solid var(--border); }
+  .row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem;
+    align-items: center; padding: 1.75rem 0; border-bottom: 1px solid var(--border);
+  }
+  .row:hover { color: var(--primary); }
+  .row p { grid-column: 1; color: var(--muted); }
+  .row .arrow { grid-column: 2; grid-row: 1; font-size: 1.75rem; }
+
+  .cta { background: var(--primary); color: var(--on-primary); border-radius: 1.75rem; padding: 3.5rem 1.75rem; }
+  .cta p { max-width: 28rem; margin-top: 1rem; font-size: 1.125rem; }
+  .cta .button { margin-top: 2rem; }
+
+  /* ---------- Other pages ---------- */
+  .intro { padding-top: 4.5rem; border-bottom: 1px solid var(--border); }
+  .intro-grid { display: grid; align-items: center; gap: 0.5rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  .intro p { max-width: 32rem; margin-top: 1.5rem; font-size: 1.125rem; }
+  .intro .stage { height: 20rem; min-width: 0; }
+
+  .three-up { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
+  .principle { border-top: 2px solid var(--primary); padding-top: 1.5rem; }
+  .principle p { margin-top: 0.75rem; }
+
+  .cards { display: grid; gap: 1.25rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 1.75rem; padding: 2rem; transition: transform 0.3s, border-color 0.3s; }
+  .card:hover { transform: translateY(-4px); border-color: var(--primary); }
+  .card h2 { font-size: 1.5rem; font-weight: 600; }
+  .card p { margin-top: 0.75rem; }
+  .card ul { margin-top: 1.5rem; }
+  .card li { margin-top: 0.75rem; }
+  .card li::before { content: "✓"; color: var(--primary); margin-right: 0.75rem; }
+
+  .contact-grid { display: grid; gap: 3.5rem; align-items: start; }
+  form { display: grid; gap: 1.25rem; margin-top: 2rem; justify-items: start; }
+  label { display: grid; gap: 0.5rem; width: 100%; font-size: 0.9rem; font-weight: 500; }
+  input, textarea {
+    width: 100%; background: transparent; color: inherit;
+    border: 1px solid var(--input); border-radius: 0.875rem;
+    padding: 0.65rem 0.9rem; font: 400 1rem var(--body);
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--primary); }
+  dl { background: var(--card); border: 1px solid var(--border); border-radius: 1.75rem; padding: 2rem; }
+  dl div { padding: 1rem 0; border-bottom: 1px solid var(--border); }
+  dl div:last-child { border-bottom: 0; }
+  dt { font: 600 0.9rem var(--display); color: var(--primary); }
+  dd { color: var(--muted); }
+
+  /* ---------- Footer ---------- */
+  footer { border-top: 1px solid var(--border); }
+  .foot { display: flex; flex-direction: column; gap: 1rem; padding-top: 2.5rem; padding-bottom: 2.5rem; }
+  .foot nav { display: flex; gap: 1.25rem; }
+
+  /* ---------- Bigger screens ---------- */
+  @media (min-width: 640px) {
+    .wrap { padding-left: 2rem; padding-right: 2rem; }
+    h1 { font-size: 3.75rem; }
+    h2 { font-size: 2.25rem; }
+    .hero-text h1 { font-size: 3rem; }
+    .hero-text { padding-bottom: 4rem; }
+    .cta { padding: 3.5rem; }
+    .cta h2 { font-size: 3rem; }
+    .foot { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+  @media (min-width: 768px) {
+    .menu-button { display: none; }
+    #menu, #menu.open { display: flex; position: absolute; top: 1rem; right: 2rem; padding: 0; gap: 0.25rem; border: 0; background: none; }
+    #menu a { padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.9rem; }
+    .three-up { grid-template-columns: repeat(3, 1fr); }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 1fr 1fr auto; }
+    .row p { grid-column: 2; grid-row: 1; }
+    .row .arrow { grid-column: 3; }
+  }
+  @media (min-width: 1024px) {
+    .hero-text { grid-template-columns: 1.4fr 1fr; align-items: end; }
+    .hero-text h1 { font-size: 3.75rem; }
+    .intro-grid { grid-template-columns: 1fr 1fr; padding-top: 4rem; padding-bottom: 4rem; }
+    .intro .stage { height: 30rem; }
+    .contact-grid { grid-template-columns: 1.4fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .card:hover { transition: none; transform: none; }
+  }
+</style>
+</head>
+
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#home">TPWD<span class="accent">.</span></a>
+    <button class="menu-button" type="button" aria-controls="menu" aria-expanded="false">Menu</button>
+  </div>
+  <nav id="menu" aria-label="Main">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== HOME ==================== -->
+  <div data-page="home">
+    <section class="hero glow">
+      <div class="stage" data-scene="home" aria-hidden="true"></div>
+      <div class="hero-fade"></div>
+      <div class="wrap hero-text">
+        <h1>Websites made <span class="accent">for people.</span></h1>
+        <div>
+          <p class="muted">TPWD builds personal and business websites with real depth, ones people stop to look at.</p>
+          <div class="actions">
+            <a class="button button-main" href="#contact">Start a project →</a>
+            <a class="button button-line" href="#services">See services</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <h2>What we make</h2>
+      <ul class="rows">
+        <li><a class="row" href="#services"><h3>Personal websites</h3><p>A place of your own for your work, your story or your portfolio.</p><span class="arrow">↗</span></a></li>
+        <li><a class="row" href="#services"><h3>Business websites</h3><p>Show people what you offer and make it easy to get in touch.</p><span class="arrow">↗</span></a></li>
+        <li><a class="row" href="#services"><h3>3D websites</h3><p>Websites with depth and movement that people remember.</p><span class="arrow">↗</span></a></li>
+        <li><a class="row" href="#services"><h3>Updates and care</h3><p>Changes to your website when your plans or details change.</p><span class="arrow">↗</span></a></li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ==================== ABOUT ==================== -->
+  <div data-page="about" hidden>
+    <section class="intro glow">
+      <div class="wrap intro-grid">
+        <div>
+          <h1>We are TPWD.</h1>
+          <p class="muted">We make websites for people. Yours should be easy to use, feel like you and look solid, not flat.</p>
+        </div>
+        <div class="stage" data-scene="about" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <h2>What we stand for</h2>
+      <div class="three-up">
+        <div class="principle"><h3>Clear before clever</h3><p class="muted">If people cannot tell what you do in a few seconds, the design is not finished.</p></div>
+        <div class="principle"><h3>Depth with a purpose</h3><p class="muted">3D and motion are there to show something better, never to get in the way.</p></div>
+        <div class="principle"><h3>Made together</h3><p class="muted">You see your website early and often, so the result feels like yours.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== SERVICES ==================== -->
+  <div data-page="services" hidden>
+    <section class="intro glow">
+      <div class="wrap intro-grid">
+        <div>
+          <h1>Services</h1>
+          <p class="muted">Websites for people, from a first personal page to a full business site in 3D.</p>
+        </div>
+        <div class="stage" data-scene="services" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="wrap section cards">
+      <article class="card">
+        <h2>Personal websites</h2>
+        <p class="muted">A place of your own for your work, your story or your portfolio.</p>
+        <ul><li>A design that feels like you</li><li>Works on phones</li><li>A way to contact you</li></ul>
+      </article>
+      <article class="card">
+        <h2>Business websites</h2>
+        <p class="muted">Show people what you offer and make it easy to get in touch.</p>
+        <ul><li>Home, about and services pages</li><li>Contact form</li><li>Clear page layouts</li></ul>
+      </article>
+      <article class="card">
+        <h2>3D websites</h2>
+        <p class="muted">Websites with depth and movement that people remember.</p>
+        <ul><li>3D logos and objects</li><li>Scenes that follow the mouse</li><li>Sharp on 4K screens</li></ul>
+      </article>
+      <article class="card">
+        <h2>Updates and care</h2>
+        <p class="muted">Changes to your website when your plans or details change.</p>
+        <ul><li>New text and pictures</li><li>New pages</li><li>Fixes when something looks wrong</li></ul>
+      </article>
+    </section>
+  </div>
+
+  <!-- ==================== CONTACT ==================== -->
+  <div data-page="contact" hidden>
+    <section class="intro glow">
+      <div class="wrap intro-grid">
+        <div>
+          <h1>Let’s talk.</h1>
+          <p class="muted">Tell us about the website you want TPWD to make for you.</p>
+        </div>
+        <div class="stage" data-scene="contact" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="wrap section contact-grid">
+      <div>
+        <h2>Send a message</h2>
+        <form id="contact-form">
+          <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
+          <label>Email <input name="email" type="email" required maxlength="255" autocomplete="email"></label>
+          <label>How can we help? <textarea name="message" rows="6" required maxlength="2000"></textarea></label>
+          <button class="button button-main" type="submit">Send message</button>
+          <p class="muted" role="status" id="form-status"></p>
+        </form>
+      </div>
+      <dl>
+        <div><dt>Email</dt><dd>Add your email address</dd></div>
+        <div><dt>Phone</dt><dd>Add your phone number</dd></div>
+        <div><dt>Location</dt><dd>Add your city or service area</dd></div>
+        <div><dt>Hours</dt><dd>Add your opening hours</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <!-- Shown under Home, About and Services -->
+  <section class="wrap section" id="cta">
+    <div class="cta">
+      <h2>Need a website?</h2>
+      <p>Tell TPWD who it is for and what it should do.</p>
+      <a class="button button-soft" href="#contact">Start a conversation →</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p class="logo">TPWD<span class="accent">.</span></p>
+    <nav class="muted" aria-label="Footer">
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <p class="muted">© 2026 TPWD</p>
+  </div>
+</footer>
+
+<!-- ==================== Pages, menu and form ==================== -->
+<script>
+  // Put your email address between the quotes to let the form open the visitor's email app.
+  const CONTACT_EMAIL = "";
+
+  const PAGES = ["home", "about", "services", "contact"];
+  const TITLES = {
+    home: "TPWD — Websites for people",
+    about: "About TPWD",
+    services: "Services — TPWD",
+    contact: "Contact TPWD",
+  };
+  const menu = document.getElementById("menu");
+  const menuButton = document.querySelector(".menu-button");
+
+  function setMenu(open) {
+    menu.classList.toggle("open", open);
+    menuButton.setAttribute("aria-expanded", String(open));
+    menuButton.textContent = open ? "Close" : "Menu";
+  }
+
+  function showPage() {
+    const wanted = location.hash.slice(1);
+    const page = PAGES.includes(wanted) ? wanted : "home";
+    document.querySelectorAll("[data-page]").forEach((el) => { el.hidden = el.dataset.page !== page; });
+    document.getElementById("cta").hidden = page === "contact";
+    menu.querySelectorAll("a").forEach((link) => {
+      if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    document.title = TITLES[page];
+    document.body.dataset.current = page;
+    setMenu(false);
+    window.scrollTo(0, 0);
+    window.dispatchEvent(new Event("pagechange"));
+  }
+
+  menuButton.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+  window.addEventListener("hashchange", showPage);
+  showPage();
+
+  document.getElementById("contact-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const status = document.getElementById("form-status");
+    if (!CONTACT_EMAIL) {
+      status.textContent = "This copy of the website can't send messages yet. Nothing was sent.";
+      return;
+    }
+    const data = new FormData(event.target);
+    const body = `Name: ${data.get("name")}\nEmail: ${data.get("email")}\n\n${data.get("message")}`;
+    location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Website enquiry")}&body=${encodeURIComponent(body)}`;
+    status.textContent = "Your email app should open. Press send there to finish.";
+  });
+</script>
+
+<!-- ==================== 3D scenes (Three.js) ==================== -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from "three";
+  import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+  const CHROME = "#f4eee6";
+  const MOLTEN = "#ff6a1f";
+  const ICE = "#9fd8ff";
+  const DEPTH = 0.45;
+  const GAP = 0.24;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // sharp on 4K screens
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.z = 8;
+
+  /* ---------- Studio lights that the chrome reflects ---------- */
+  function buildEnvironment() {
+    const studio = new THREE.Scene();
+    studio.background = new THREE.Color("#1a1410");
+    const panels = [
+      [4, [0, 4, 2], [10, 2], "#fff4e8"],
+      [3, [-5, 0, 2], [2, 8], MOLTEN],
+      [3, [5, 1, 2], [2, 8], ICE],
+      [2, [0, -4, 3], [8, 1], "#ffb27a"],
+      [1.2, [2, 0, 6], [1, 6], "#ffffff"],
+      [0.8, [-3, 2, 6], [3, 1], "#ffffff"],
+      [0.55, [0, 0, 10], [18, 18], "#c9a58c"],
+      [2.2, [-1, 1.6, 8], [12, 0.7], "#fff4e8"],
+      [1.8, [1, -1.2, 8], [12, 0.5], MOLTEN],
+      [1.4, [3, 3.4, 8], [10, 1], ICE],
+    ];
+    for (const [intensity, position, size, color] of panels) {
+      const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, toneMapped: false });
+      material.color.multiplyScalar(intensity);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(...size), material);
+      panel.position.set(...position);
+      panel.lookAt(0, 0, 0);
+      studio.add(panel);
+    }
+    return new THREE.PMREMGenerator(renderer).fromScene(studio, 0, 0.1, 100).texture;
+  }
+  const environment = buildEnvironment();
+
+  const chrome = (color = CHROME) =>
+    new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.1 });
+
+  /* ---------- Moving parts ---------- */
+  function orbit(parent, updates, radius, tilt, speed, color) {
+    const tilted = new THREE.Group();
+    tilted.rotation.set(...tilt);
+    const spin = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius, 0.012, 16, 256),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }),
+    );
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 48, 48), chrome(color));
+    ball.position.x = radius;
+    spin.add(ring, ball);
+    tilted.add(spin);
+    parent.add(tilted);
+    updates.push((time, delta) => { spin.rotation.z += delta * speed; });
+  }
+
+  function float(parent, updates, object, speed, rotation = 1, height = 1) {
+    const holder = new THREE.Group();
+    holder.add(object);
+    parent.add(holder);
+    const offset = Math.random() * 100;
+    updates.push((time) => {
+      const t = ((offset + time) / 4) * speed;
+      holder.rotation.set((Math.cos(t) / 8) * rotation, (Math.sin(t) / 8) * rotation, (Math.sin(t) / 20) * rotation);
+      holder.position.y = (Math.sin(t) / 10) * height;
+    });
+  }
+
+  function mesh(geometry, material, x, y, z) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    return object;
+  }
+
+  /* ---------- The TPWD letters ---------- */
+  function polygon(points) {
+    const shape = new THREE.Shape();
+    points.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+    shape.closePath();
+    return shape;
+  }
+
+  function letters() {
+    const t = { width: 1.5, shape: polygon([[0, 2], [1.5, 2], [1.5, 1.56], [0.98, 1.56], [0.98, 0], [0.52, 0], [0.52, 1.56], [0, 1.56]]) };
+
+    const pShape = new THREE.Shape();
+    pShape.moveTo(0, 0);
+    pShape.lineTo(0, 2);
+    pShape.lineTo(0.82, 2);
+    pShape.absarc(0.82, 1.37, 0.63, Math.PI / 2, -Math.PI / 2, true);
+    pShape.lineTo(0.46, 0.74);
+    pShape.lineTo(0.46, 0);
+    const pHole = new THREE.Path();
+    pHole.moveTo(0.46, 1.16);
+    pHole.lineTo(0.82, 1.16);
+    pHole.absarc(0.82, 1.37, 0.21, -Math.PI / 2, Math.PI / 2, false);
+    pHole.lineTo(0.46, 1.58);
+    pShape.holes.push(pHole);
+
+    const w = { width: 2.36, shape: polygon([[0, 2], [0.46, 2], [0.7, 0.8], [0.98, 2], [1.38, 2], [1.66, 0.8], [1.9, 2], [2.36, 2], [1.92, 0], [1.45, 0], [1.18, 1.14], [0.91, 0], [0.44, 0]]) };
+
+    const dShape = new THREE.Shape();
+    dShape.moveTo(0, 0);
+    dShape.lineTo(0, 2);
+    dShape.lineTo(0.6, 2);
+    dShape.absarc(0.6, 1, 1, Math.PI / 2, -Math.PI / 2, true);
+    const dHole = new THREE.Path();
+    dHole.moveTo(0.46, 0.46);
+    dHole.lineTo(0.6, 0.46);
+    dHole.absarc(0.6, 1, 0.54, -Math.PI / 2, Math.PI / 2, false);
+    dHole.lineTo(0.46, 1.54);
+    dShape.holes.push(dHole);
+
+    return [t, { width: 1.45, shape: pShape }, w, { width: 1.6, shape: dShape }];
+  }
+
+  /* ---------- One scene per page ---------- */
+  // Each builder gets the visible size (width, height) and returns nothing.
+  const builders = {
+    home(root, updates, width, height) {
+      const [t, p, w, d] = letters();
+      const stacked = width / height < 0.85;
+      const rows = stacked ? [[t, p], [w, d]] : [[t, p, w, d]];
+      const rowWidth = (row) => row.reduce((sum, l) => sum + l.width, 0) + GAP * (row.length - 1);
+      const widest = Math.max(...rows.map(rowWidth));
+
+      const word = new THREE.Group();
+      word.position.y = height * 0.15;
+      word.scale.setScalar(Math.min(1, (width * (stacked ? 0.76 : 0.68)) / widest));
+      const material = chrome();
+      rows.forEach((row, r) => {
+        let x = -rowWidth(row) / 2;
+        const y = (rows.length * 2.3 - 0.3) / 2 - 2 - r * 2.3;
+        row.forEach((letter) => {
+          const geometry = new THREE.ExtrudeGeometry(letter.shape, {
+            depth: DEPTH, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.05, bevelSegments: 12, curveSegments: 64,
+          });
+          const object = mesh(geometry, material, x, y, -DEPTH / 2);
+          const phase = x;
+          updates.push((time) => { object.position.z = -DEPTH / 2 + Math.sin(time * 1.1 + phase) * 0.09; });
+          word.add(object);
+          x += letter.width + GAP;
+        });
+      });
+      root.add(word);
+
+      const ringGroup = new THREE.Group();
+      ringGroup.position.set(0, height * 0.14, -1.5);
+      root.add(ringGroup);
+      orbit(ringGroup, updates, Math.min(width * 0.42, 3.9), [1.25, 0.15, 0], 0.35, MOLTEN);
+
+      const side = width * 0.41;
+      const low = -height * 0.08;
+      const gem = mesh(new THREE.IcosahedronGeometry(0.38, 0), chrome(MOLTEN), -side, low, -0.5);
+      const loop = mesh(new THREE.TorusGeometry(0.3, 0.13, 48, 96), chrome(ICE), side, low, -0.5);
+      gem.scale.setScalar(Math.min(1, width / 6));
+      loop.scale.setScalar(Math.min(1, width / 6));
+      float(root, updates, gem, 2, 2, 1.4);
+      float(root, updates, loop, 1.6, 2, 1.6);
+
+      const points = new Float32Array(70 * 3);
+      for (let i = 0; i < 70; i++) {
+        points.set([(Math.random() - 0.5) * width, (Math.random() - 0.5) * height, (Math.random() - 0.5) * 3], i * 3);
+      }
+      const dust = new THREE.BufferGeometry();
+      dust.setAttribute("position", new THREE.BufferAttribute(points, 3));
+      const stars = new THREE.Points(dust, new THREE.PointsMaterial({ color: CHROME, size: 0.022, transparent: true, opacity: 0.7 }));
+      root.add(stars);
+      updates.push((time) => { stars.position.y = Math.sin(time * 0.3) * 0.08; });
+    },
+
+    about(root, updates, width, height) {
+      const fit = new THREE.Group();
+      fit.scale.setScalar(Math.min(1, width / 4, height / 4));
+      root.add(fit);
+      const knot = mesh(new THREE.TorusKnotGeometry(1, 0.32, 320, 48), chrome(), 0, 0, 0);
+      fit.add(knot);
+      updates.push((time, delta) => { knot.rotation.y += delta * 0.25; knot.rotation.x += delta * 0.1; });
+      orbit(fit, updates, 1.85, [1.3, 0.3, 0], 0.5, MOLTEN);
+    },
+
+    services(root, updates, width, height) {
+      const fit = new THREE.Group();
+      fit.scale.setScalar(Math.min(1, width / 4.4, height / 4.4));
+      root.add(fit);
+      const orange = new THREE.MeshPhysicalMaterial({ color: MOLTEN, metalness: 0.45, roughness: 0.25, clearcoat: 1 });
+      const cube = mesh(new RoundedBoxGeometry(1.05, 1.05, 1.05, 12, 0.2), orange, -1.05, 0.8, 0);
+      cube.rotation.set(0.6, 0.6, 0);
+      const cone = mesh(new THREE.ConeGeometry(0.62, 1.15, 96), chrome(), 1.1, -0.85, 0);
+      cone.rotation.set(0.3, 0, -0.4);
+      float(fit, updates, cube, 2, 1.8);
+      float(fit, updates, mesh(new THREE.SphereGeometry(0.72, 96, 96), chrome(), 0.95, 0.65, -0.3), 1.5, 1);
+      float(fit, updates, mesh(new THREE.TorusGeometry(0.6, 0.24, 64, 128), chrome(ICE), -0.65, -0.95, 0.2), 2.3, 2);
+      float(fit, updates, cone, 1.8, 1.6);
+    },
+
+    contact(root, updates, width, height) {
+      const fit = new THREE.Group();
+      fit.scale.setScalar(Math.min(1, width / 4.2, height / 4.2));
+      root.add(fit);
+      const geometry = new THREE.SphereGeometry(1.2, 96, 96);
+      const base = geometry.attributes.position.array.slice();
+      fit.add(new THREE.Mesh(geometry, chrome()));
+      updates.push((time) => {
+        const position = geometry.attributes.position;
+        for (let i = 0; i < position.count; i++) {
+          const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
+          const wave = 1 + 0.08 * Math.sin(2.4 * x + time * 1.8) * Math.sin(2.4 * y + time * 1.4) + 0.05 * Math.sin(3 * z + time * 1.6);
+          position.setXYZ(i, x * wave, y * wave, z * wave);
+        }
+        position.needsUpdate = true;
+        geometry.computeVertexNormals();
+      });
+      orbit(fit, updates, 1.9, [1.2, -0.25, 0], 0.6, MOLTEN);
+      orbit(fit, updates, 1.65, [1.9, 0.5, 0], -0.4, ICE);
+    },
+  };
+
+  /* ---------- Show the scene of the current page ---------- */
+  let scene, rig, updates = [], stage, visible = true;
+  const pointer = { x: 0, y: 0 };
+
+  function disposeScene() {
+    scene?.traverse((object) => {
+      object.geometry?.dispose();
+      object.material?.dispose();
+    });
+  }
+
+  function build() {
+    stage = document.querySelector(`[data-scene="${document.body.dataset.current}"]`);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    disposeScene();
+    renderer.setSize(w, h);
+    stage.appendChild(renderer.domElement);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+
+    const height = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    scene = new THREE.Scene();
+    scene.environment = environment;
+    const light = new THREE.DirectionalLight("#fff1e2", 1.4);
+    light.position.set(-3, 4, 5);
+    rig = new THREE.Group();
+    scene.add(light, rig);
+    updates = [];
+    builders[stage.dataset.scene](rig, updates, height * camera.aspect, height);
+    observer.disconnect();
+    observer.observe(stage);
+    draw(0, 0);
+  }
+
+  function draw(time, delta) {
+    updates.forEach((update) => update(time, delta));
+    rig.rotation.y = THREE.MathUtils.damp(rig.rotation.y, pointer.x * 0.35 + Math.sin(time * 0.4) * 0.12, 3, delta);
+    rig.rotation.x = THREE.MathUtils.damp(rig.rotation.x, pointer.y * 0.2, 3, delta);
+    renderer.render(scene, camera);
+  }
+
+  const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+
+  window.addEventListener("pointermove", (event) => {
+    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
+  }, { passive: true });
+  window.addEventListener("pagechange", build);
+  let resizeTimer, lastWidth = window.innerWidth;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      // Phones resize while scrolling; only rebuild when the width really changes.
+      if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; build(); }
+    }, 150);
+  });
+
+  build();
+
+  if (!still) {
+    let previous = 0;
+    renderer.setAnimationLoop((now) => {
+      const delta = Math.min((now - previous) / 1000, 0.05);
+      previous = now;
+      if (visible && scene) draw(now / 1000, delta);
+    });
+  }
+</script>
+</body>
+</html>
